@@ -3,7 +3,7 @@ import * as tstl from "typescript-to-lua";
 
 const copyrightPrefix = `--[[--------------------------------------------------------------------------------------------------------------
 
-    Copyright (C) 2024 by Jaxswat, All rights reserved.
+    Copyright (C) 2026 by Jaxswat, All rights reserved.
 
     No parts of this code or any of its contents may be reproduced, copied, modified or adapted,
     without the prior written consent of the author, unless otherwise indicated for stand-alone materials.
