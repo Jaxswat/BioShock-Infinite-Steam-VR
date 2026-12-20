@@ -17,7 +17,7 @@ export default class IdleState extends LizState {
     }
 
     public enter(): void {
-        this.liz.getEntity().ResetSequence("standing_idle");
+        this.liz.setSequence("standing_idle");
         this.stateSwitchTimer.reset();
 
         this.liz.facePlayer();

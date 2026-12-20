@@ -1,64 +1,92 @@
 import {LizStateName, LizState} from "./LizState";
 import Elizabeth from "../Elizabeth";
-import {LizCuriousityPoint, LizCuriousityUtils} from "../lizCuriousity";
+import {LizCuriosityPoint, LizCuriosityUtils} from "../lizCuriosity";
 import {getSpeechClip, LizSpeechTag} from "../lizSpeech";
+import Timer from "../../../utils/Timer";
+import { LookBehavior } from "../components/LookAtComponent";
 
 export default class CuriousState extends LizState {
-    private curiousityPoints: LizCuriousityPoint[] = [];
-    private currentCuriousityPoint: LizCuriousityPoint | null = null;
-    private maxCuriousitySeconds = 10;
-    private curiousityTime = 0;
-    private curiositySpeech = false;
-    private curiousityRadius = 200;
-    private usedCuriosityPoints = new Set<number>();
+    private curiosityPoint: LizCuriosityPoint | null;
+    private moveTimer: Timer;
+    private curiosityTimer: Timer;
+    private hasReachedPoint: boolean;
+    private hasReacted: boolean;
+    private canceled: boolean;
+
+    private readonly reactDelaySeconds = 1.5;
+    private readonly curiositySeconds = 6;
 
     public constructor(liz: Elizabeth) {
-        super("curious", liz);
-        this.curiousityPoints = LizCuriousityUtils.findAllCuriousityPoints();
+        super(LizStateName.Curious, liz);
+        this.curiosityPoint = null;
+        this.moveTimer = new Timer(15);
+        this.curiosityTimer = new Timer(this.curiositySeconds);
+        this.hasReachedPoint = false;
+        this.hasReacted = false;
+        this.canceled = false;
     }
 
     public enter(): void {
-        // Do nothing
-    }
+        this.hasReachedPoint = false;
+        this.hasReacted = false;
+        this.canceled = false;
+        this.curiosityTimer.reset();
 
-    public exit(): void {
-        // Do nothing
-    }
-
-    public update(delta: number): void {
-        const lizPos = this.liz.getEntity().GetAbsOrigin();
-        if (this.currentCuriousityPoint === null) {
-            this.currentCuriousityPoint = LizCuriousityUtils.getNearestCuriosityPoint(lizPos, this.curiousityPoints, this.usedCuriosityPoints);
-            print("FOUND CURIOUSITY POINT");
+        this.curiosityPoint = LizCuriosityUtils.getNearestCuriosityPoint(this.liz.getPosition(), this.liz.getCuriosityPoints(), this.liz.getUsedCuriosityPoints());
+        if (this.curiosityPoint === null) {
+            this.canceled = true;
             return;
         }
 
-        const inCuriousRadius = VectorDistance(this.currentCuriousityPoint.position, lizPos) < this.curiousityRadius;
-        // this.goalPos = this.currentCuriousityPoint.position; // Set next move position
-        if (inCuriousRadius) {
-            this.curiousityTime += delta;
+        this.liz.getUsedCuriosityPoints().add(this.curiosityPoint.id);
+        this.moveTimer.reset();
+        this.liz.getMove().moveTo(this.curiosityPoint.position);
+    }
 
-            if (!this.curiositySpeech && this.curiousityTime > 5) {
-                const isSmelly = this.currentCuriousityPoint.smelly;
-                let sentiment = this.currentCuriousityPoint.sentiment;
-                let speechTag = LizSpeechTag.Hmm;
-                if (isSmelly) {
-                    speechTag = LizSpeechTag.Smelly;
-                } else if (sentiment > 0.51) {
-                    speechTag = LizSpeechTag.LookAtThis;
-                }
+    public exit(): void {
+        this.liz.getEmotion().setSmile(0.0);
+    }
 
-                const clip = getSpeechClip(speechTag, sentiment, null);
-                this.liz.getSpeech().queueClip(clip!);
-                this.curiositySpeech = true;
+    public update(delta: number): void {
+        if (this.canceled) {
+            return;
+        }
+
+        if (!this.hasReachedPoint) {
+            this.moveTimer.tick(delta);
+
+            if (this.liz.getMove().isAtTarget() || this.moveTimer.isDone()) {
+                this.hasReachedPoint = true;
+                this.liz.getMove().stop();
+                this.liz.getLookAt().setTargetPosition(this.curiosityPoint!.position, LookBehavior.TRACKING);
             }
+            return;
         }
 
-        if (this.curiousityTime > this.maxCuriousitySeconds) {
-            this.usedCuriosityPoints.add(this.currentCuriousityPoint.id);
-            this.currentCuriousityPoint = null;
-            this.curiousityTime = 0;
-            this.curiositySpeech = false;
+        this.curiosityTimer.tick(delta);
+        if (!this.hasReacted && this.curiosityTimer.getTime() > this.reactDelaySeconds) {
+            this.hasReacted = true;
+            this.react();
         }
+    }
+
+    private react() {
+        const point = this.curiosityPoint!;
+        let speechTag = LizSpeechTag.Hmm;
+        if (point.smelly) {
+            speechTag = LizSpeechTag.Smelly;
+        } else if (point.sentiment > 0.5) {
+            speechTag = LizSpeechTag.LookAtThis;
+            this.liz.getEmotion().setSmile(point.sentiment);
+        }
+
+        const clip = getSpeechClip(speechTag, point.sentiment, null);
+        if (clip !== null) {
+            this.liz.getSpeech().queueClip(clip);
+        }
+    }
+
+    public isCompleted(): boolean {
+        return this.canceled || this.curiosityTimer.isDone();
     }
 }

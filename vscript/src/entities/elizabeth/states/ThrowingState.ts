@@ -62,7 +62,7 @@ class ThrowWaitingState extends ThrowBaseState {
 		this.throwTimeoutTime = 0;
 		this.throwReady = false;
 
-		this.liz.getEntity().ResetSequence("standing_idle");
+		this.liz.setSequence("standing_idle");
 		this.spawnCoin();
 
 		const clip = getSpeechClip(LizSpeechTag.FoundMoney, null, null);
@@ -135,7 +135,7 @@ class ThrowThrowingState extends ThrowBaseState {
 	public enter(): void {
 		this.throwTime = 0;
 		this.throwReleased = false;
-		this.liz.getEntity().ResetSequence("standing_toss");
+		this.liz.setSequence("standing_toss", true);
 
 		this.liz.facePlayer();
 	}
@@ -241,8 +241,8 @@ class ThrowCatchingState extends ThrowBaseState {
 
 	public update(delta: number): void {
 		const entity = this.liz.getEntity();
-		if (entity.GetSequence() === "standing_toss" && entity.IsSequenceFinished()) {
-			this.liz.getEntity().ResetSequence("standing_idle");
+		if (this.liz.getSequence() === "standing_toss" && entity.IsSequenceFinished()) {
+			this.liz.setSequence("standing_idle");
 		}
 
 		this.catchWaitTime += delta;

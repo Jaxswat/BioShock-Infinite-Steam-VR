@@ -4,6 +4,7 @@ import LizEventHandler from "../lizEvents";
 
 export enum LizStateName {
 	Idle = 'idle',
+	Curious = 'curious',
 	Throwing = 'throwing',
 	Following = 'following',
 	Choreo = 'choreo',

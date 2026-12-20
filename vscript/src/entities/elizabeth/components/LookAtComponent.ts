@@ -219,10 +219,6 @@ export default class LookAtComponent extends LizComponent {
         lizEntity.SetPoseParameter("head_pitch", targetHeadPitch);
         lizEntity.SetPoseParameter("eyes_yaw", -targetEyesYaw);
         lizEntity.SetPoseParameter("eyes_pitch", targetEyesPitch);
-
-        // DebugDrawText(addVector(eyePosition, Vector(0, 0, 16)), "Yaw: " + -targetHeadYaw, false, delta)
-        // DebugDrawLine(eyePosition, target, 255, 0, 0, false, delta)
-        // DebugDrawLine(eyePosition, addVector(eyePosition, mulVector(lizFwd, Vector(16, 16, 16))), 0, 255, 0, false, delta)
     }
 
     private getNextPosition(): Vector {

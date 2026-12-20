@@ -81,7 +81,7 @@ export default class ChoreoState extends LizState {
         this.choreoTimer.setWaitSeconds(120);
         this.liz.getEntity().SetAbsOrigin(this.choreoPoint!.position);
         this.liz.getEntity().SetAbsAngles(this.choreoPoint!.rotation.x, this.choreoPoint!.rotation.y, this.choreoPoint!.rotation.z);
-        this.liz.getEntity().ResetSequence("dancing");
+        this.liz.setSequence("dancing");
         this.liz.getEmotion().setSmile(1.0);
     }
 }

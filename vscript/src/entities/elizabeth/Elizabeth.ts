@@ -1,4 +1,3 @@
-import {LizAnimationController} from "./animationController";
 import IdleState from "./states/IdleState";
 import ThrowingState from "./states/ThrowingState";
 import {LizState, LizStateName} from "./states/LizState";
@@ -18,13 +17,17 @@ import BioshockEventManager from "../../events/BioshockEventManager";
 import { BioshockEvent, LizGunPointEvent, LizObjectCaughtEvent, LizPlayerReadyEvent } from "../../events/BioshockEvents";
 import LizEventHandler from "./lizEvents";
 import AvoidGunState from "./states/AvoidGunState";
+import CuriousState from "./states/CuriousState";
+import { LizCuriosityPoint, LizCuriosityUtils } from "./lizCuriosity";
 
 require('./baked/lizSpeechClips'); // Register all liz speech clips
 
 export default class Elizabeth extends BioshockEntity implements LizEventHandler {
-	private animController: LizAnimationController;
+	private sequence: string;
 
 	private choreoPoints: LizChoreoPoint[];
+	private curiosityPoints: LizCuriosityPoint[];
+	private usedCuriosityPoints: Set<number>;
 
 	private player: CBasePlayer;
 
@@ -46,9 +49,11 @@ export default class Elizabeth extends BioshockEntity implements LizEventHandler
 
 		this.headOffset = this.getEntity().GetAttachmentOrigin(this.getEntity().ScriptLookupAttachment("head")).z - this.getEntity().GetAbsOrigin().z;
 
-		this.animController = new LizAnimationController(entity);
+		this.sequence = "";
 
 		this.choreoPoints = LizChoreoUtils.findAllChoreoPoints();
+		this.curiosityPoints = LizCuriosityUtils.findAllCuriosityPoints();
+		this.usedCuriosityPoints = new Set<number>();
 
 		this.player = Entities.GetLocalPlayer();
 
@@ -70,6 +75,7 @@ export default class Elizabeth extends BioshockEntity implements LizEventHandler
 
 		this.stateManager = new LizStateManager("Elizabeth");
 		this.stateManager.addState(new IdleState(this));
+		this.stateManager.addState(new CuriousState(this));
 		this.stateManager.addState(new ThrowingState(this));
 		this.stateManager.addState(new FollowingState(this));
 		this.stateManager.addState(new ChoreoState(this));
@@ -193,8 +199,24 @@ export default class Elizabeth extends BioshockEntity implements LizEventHandler
 	 * Returns true if the player is looking at Elizabeth.
 	 */
 	public isPlayerLooking(): boolean {
-		// DebugDrawLine(this.player.GetHMDAvatar()!.GetAbsOrigin(), this.getHeadPosition(), this.playerLooking ? 0 : 255, this.playerLooking ? 255 : 0, 0, false, 0.1);
 		return this.playerLooking.isLooking();
+	}
+
+	/**
+	 * Plays a sequence. Does nothing if it's already playing, unless restart is set.
+	 * Use restart for one-shot sequences that need to play from the start again.
+	 */
+	public setSequence(sequence: string, restart: boolean = false) {
+		if (!restart && this.sequence === sequence) {
+			return;
+		}
+
+		this.sequence = sequence;
+		this.getEntity().ResetSequence(sequence);
+	}
+
+	public getSequence(): string {
+		return this.sequence;
 	}
 
 	/**
@@ -208,5 +230,13 @@ export default class Elizabeth extends BioshockEntity implements LizEventHandler
 
 	public getChoreoPoints(): LizChoreoPoint[] {
 		return this.choreoPoints;
+	}
+
+	public getCuriosityPoints(): LizCuriosityPoint[] {
+		return this.curiosityPoints;
+	}
+
+	public getUsedCuriosityPoints(): Set<number> {
+		return this.usedCuriosityPoints;
 	}
 }

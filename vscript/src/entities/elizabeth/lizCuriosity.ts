@@ -1,21 +1,21 @@
 import { LizTagClass } from "./lizEnums";
 
-export interface LizCuriousityPoint {
+export interface LizCuriosityPoint {
 	id: number;
 	position: Vector;
 	sentiment: number;
 	smelly: boolean;
 }
 
-export abstract class LizCuriousityUtils {
+export abstract class LizCuriosityUtils {
 	private static idSequence = 0;
-	public static findAllCuriousityPoints(): LizCuriousityPoint[] {
-		const points: LizCuriousityPoint[] = [];
+	public static findAllCuriosityPoints(): LizCuriosityPoint[] {
+		const points: LizCuriosityPoint[] = [];
 		let currentEntity: CBaseEntity | null = Entities.First();
 		while (currentEntity !== null) {
-			const isLizCuriousityPoint = currentEntity.Attribute_GetIntValue("liz_class", 0) === LizTagClass.Curious;
+			const isLizCuriosityPoint = currentEntity.Attribute_GetIntValue("liz_class", 0) === LizTagClass.Curious;
 
-			if (isLizCuriousityPoint) {
+			if (isLizCuriosityPoint) {
 				const point = {
 					id: ++this.idSequence,
 					position: currentEntity.GetAbsOrigin(),
@@ -32,8 +32,8 @@ export abstract class LizCuriousityUtils {
 		return points;
 	}
 
-	public static getNearestCuriosityPoint(lizPos: Vector, points: LizCuriousityPoint[], usedPoints: Set<number>): LizCuriousityPoint | null {
-		let nearestPoint: LizCuriousityPoint | null = null;
+	public static getNearestCuriosityPoint(lizPos: Vector, points: LizCuriosityPoint[], usedPoints: Set<number>): LizCuriosityPoint | null {
+		let nearestPoint: LizCuriosityPoint | null = null;
 		let nearestDist = 10000;
 		for (const point of points) {
 			if (!usedPoints.has(point.id)) {
