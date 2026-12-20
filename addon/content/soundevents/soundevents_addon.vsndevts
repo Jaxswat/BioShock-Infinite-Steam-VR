@@ -110,6 +110,17 @@
 		volume_falloff_max = 1700.0
 		vsnd_files = "sounds/tears/liz_dock_tear.vsnd"
 	}
+	bs4_tear =
+	{
+		type = "destinations.simple_vr"
+		volume = 1.0
+		pitch = 1.0
+		delay = 0.0
+		use_hrtf = 1.0
+		volume_falloff_min = 500
+		volume_falloff_max = 1700.0
+		vsnd_files = "sounds/tears/bs4_tear.vsnd"
+	}
 
 	/////////////////////////////
 	// Beach chumps
