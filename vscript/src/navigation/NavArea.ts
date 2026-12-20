@@ -167,6 +167,82 @@ export class NavArea {
         return inside;
     }
 
+    public hasConnections(): boolean {
+        for (const connections of this.connections) {
+            if (connections.length > 0) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Returns the height of the area's surface at the given XY position.
+     * Corners aren't guaranteed to be coplanar, so the polygon is treated as a triangle fan.
+     * Points outside the area are extrapolated from the last triangle. Yah.
+     */
+    public getZ(x: number, y: number): number {
+        const polyCount = this.polygon.length;
+        const p0 = this.polygon[0];
+        for (let i = 1; i < polyCount - 1; i++) {
+            const p1 = this.polygon[i];
+            const p2 = this.polygon[i + 1];
+            const det = (p1.y - p2.y) * (p0.x - p2.x) + (p2.x - p1.x) * (p0.y - p2.y);
+            if (Math.abs(det) < 1e-6) {
+                continue;
+            }
+
+            const w0 = ((p1.y - p2.y) * (x - p2.x) + (p2.x - p1.x) * (y - p2.y)) / det;
+            const w1 = ((p2.y - p0.y) * (x - p2.x) + (p0.x - p2.x) * (y - p2.y)) / det;
+            const w2 = 1 - w0 - w1;
+            const inside = w0 >= -1e-4 && w1 >= -1e-4 && w2 >= -1e-4;
+            if (inside || i === polyCount - 2) {
+                return w0 * p0.z + w1 * p1.z + w2 * p2.z;
+            }
+        }
+
+        return this.center.z;
+    }
+
+    /**
+     * Returns the point on the area that is closest to the given position (in XY), with Z on the area's surface.
+     */
+    public getClosestPoint(pos: Vector): Vector {
+        if (this.isPointInArea(pos, false)) {
+            return Vector(pos.x, pos.y, this.getZ(pos.x, pos.y));
+        }
+
+        let bestDistSq = Infinity;
+        let bestX = 0;
+        let bestY = 0;
+        let bestZ = 0;
+        const polyCount = this.polygon.length;
+        for (let i = 0; i < polyCount; i++) {
+            const a = this.polygon[i];
+            const b = this.polygon[(i + 1) % polyCount];
+            const ex = b.x - a.x;
+            const ey = b.y - a.y;
+            const lenSq = ex * ex + ey * ey;
+            let t = lenSq > 0 ? ((pos.x - a.x) * ex + (pos.y - a.y) * ey) / lenSq : 0;
+            t = Math.max(0, Math.min(1, t));
+
+            const x = a.x + ex * t;
+            const y = a.y + ey * t;
+            const dx = pos.x - x;
+            const dy = pos.y - y;
+            const distSq = dx * dx + dy * dy;
+            if (distSq < bestDistSq) {
+                bestDistSq = distSq;
+                bestX = x;
+                bestY = y;
+                bestZ = a.z + (b.z - a.z) * t;
+            }
+        }
+
+        return Vector(bestX, bestY, bestZ);
+    }
+
     private recalculateCenter() {
         let x = 0;
         let y = 0;

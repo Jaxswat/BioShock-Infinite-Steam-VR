@@ -11,6 +11,7 @@ export default class MoveComponent extends LizComponent {
 	private readonly speedLerpFactor: number = 10;
 
 	private targetPosition: Vector;
+	private destination: Vector;
 	private currentSpeed: number;
 	private targetSpeed: number;
 	private lastYaw: number; // Yee haw?
@@ -21,6 +22,7 @@ export default class MoveComponent extends LizComponent {
 	public constructor(liz: Elizabeth) {
 		super(liz);
 		this.targetPosition = this.liz.getPosition();
+		this.destination = this.targetPosition;
 		this.currentSpeed = 0;
 		this.targetSpeed = 0;
 		this.lastYaw = 0;
@@ -36,8 +38,8 @@ export default class MoveComponent extends LizComponent {
 		if (this.currentPathIndex < this.path.length) {
 			const targetPos = this.path[this.currentPathIndex];
 			const posSub = subVector(targetPos, currentPos);
+			posSub.z = 0; // no flying bruv.
 			const direction = posSub.Normalized();
-			direction.z = 0; // no flying bruv.
 			const distance = posSub.Length();
 
 			this.currentSpeed = Lerp(this.speedLerpFactor * delta, this.currentSpeed, this.targetSpeed);
@@ -101,12 +103,13 @@ export default class MoveComponent extends LizComponent {
 			// }
 
 			this.path = path;
-			this.currentPathIndex = 0;
-			this.targetPosition = path[0];
+			this.currentPathIndex = path.length > 1 ? 1 : 0;
+			this.targetPosition = path[this.currentPathIndex];
+			this.destination = path[path.length - 1];
 			this.targetSpeed = this.runSpeed;
 
 
-			this.liz.getLookAt().setTargetPosition(addVector(path[0], Vector(0, 0, this.liz.getHeadOffset())), LookBehavior.NATURAL);
+			this.liz.getLookAt().setTargetPosition(addVector(this.targetPosition, Vector(0, 0, this.liz.getHeadOffset())), LookBehavior.NATURAL);
 			return true;
 		} else {
 			// print("no valid path found.");
@@ -123,6 +126,7 @@ export default class MoveComponent extends LizComponent {
 	}
 
 	public isAtTarget(): boolean {
-		return VectorDistance(this.targetPosition, this.liz.getPosition()) < 10;
+		const offset = subVector(this.destination, this.liz.getPosition());
+		return offset.Length2D() < 10;
 	}
 }
