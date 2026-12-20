@@ -9,6 +9,8 @@ export enum LizStateName {
 	Following = 'following',
 	Choreo = 'choreo',
 	AvoidGun = 'avoid_gun',
+	Wander = 'wander',
+	Tutorial = 'tutorial',
 }
 
 /**
@@ -57,10 +59,25 @@ export abstract class LizState implements LizEventHandler {
 	}
 
 	/**
-	 * Returns true if liz can pick up the object in this state.
+	 * How far the player can get before liz drops this state to catch up.
+	 * Infinity means the state can't be interrupted by distance.
 	 */
-	public canPickUpObject(): boolean {
+	public getComfortDistance(): number {
+		return 350;
+	}
+
+	/**
+	 * Returns true if liz can glance around at things while in this state.
+	 */
+	public allowsGlances(): boolean {
 		return false;
+	}
+
+	/**
+	 * Returns true if liz can react to things she walks past (smells) while in this state.
+	 */
+	public allowsReactions(): boolean {
+		return true;
 	}
 
 	public onPlayerReady(event: LizPlayerReadyEvent): void {

@@ -1,50 +1,77 @@
 import {LizStateName, LizState} from "./LizState";
 import Elizabeth from "../Elizabeth";
-import {LizCuriosityPoint, LizCuriosityUtils} from "../lizCuriosity";
-import {getSpeechClip, LizSpeechTag} from "../lizSpeech";
+import {LizInterestPoint} from "../lizPoints";
 import Timer from "../../../utils/Timer";
 import { LookBehavior } from "../components/LookAtComponent";
 
+/**
+ * Walks over to an interest point, has a proper look, and maybe says something about it.
+ */
 export default class CuriousState extends LizState {
-    private curiosityPoint: LizCuriosityPoint | null;
+    private point: LizInterestPoint | null;
+    private path: Vector[] | null;
     private moveTimer: Timer;
-    private curiosityTimer: Timer;
+    private lookTimer: Timer;
     private hasReachedPoint: boolean;
     private hasReacted: boolean;
+    private hasShared: boolean;
     private canceled: boolean;
 
-    private readonly reactDelaySeconds = 1.5;
-    private readonly curiositySeconds = 6;
+    private readonly reactDelaySeconds = 1.2;
+    private readonly shareSentiment = 0.7;
 
     public constructor(liz: Elizabeth) {
         super(LizStateName.Curious, liz);
-        this.curiosityPoint = null;
+        this.point = null;
+        this.path = null;
         this.moveTimer = new Timer(15);
-        this.curiosityTimer = new Timer(this.curiositySeconds);
+        this.lookTimer = new Timer(0);
         this.hasReachedPoint = false;
         this.hasReacted = false;
+        this.hasShared = false;
         this.canceled = false;
+    }
+
+    /**
+     * Pass the path if it's already been found, so it isn't searched for again
+     */
+    public setPoint(point: LizInterestPoint, path: Vector[] | null = null) {
+        this.point = point;
+        this.path = path;
     }
 
     public enter(): void {
         this.hasReachedPoint = false;
         this.hasReacted = false;
+        this.hasShared = false;
         this.canceled = false;
-        this.curiosityTimer.reset();
 
-        this.curiosityPoint = LizCuriosityUtils.getNearestCuriosityPoint(this.liz.getPosition(), this.liz.getCuriosityPoints(), this.liz.getUsedCuriosityPoints());
-        if (this.curiosityPoint === null) {
+        const path = this.path;
+        this.path = null;
+        if (this.point === null || !this.startWalking(this.point, path)) {
             this.canceled = true;
             return;
         }
 
-        this.liz.getUsedCuriosityPoints().add(this.curiosityPoint.id);
+        const points = this.liz.getPoints();
+        points.markUsed(this.point);
+        points.markLooked(this.point);
         this.moveTimer.reset();
-        this.liz.getMove().moveTo(this.curiosityPoint.position);
+    }
+
+    private startWalking(point: LizInterestPoint, path: Vector[] | null): boolean {
+        const move = this.liz.getMove();
+        if (path !== null) {
+            return move.followPath(path);
+        }
+
+        const spot = this.liz.getPoints().getVisitSpot(point, this.liz.getPosition());
+        return spot !== null && move.moveTo(spot);
     }
 
     public exit(): void {
-        this.liz.getEmotion().setSmile(0.0);
+        this.point = null;
+        this.liz.getEmotion().clearMood();
     }
 
     public update(delta: number): void {
@@ -52,41 +79,64 @@ export default class CuriousState extends LizState {
             return;
         }
 
+        const point = this.point!;
+        const points = this.liz.getPoints();
+        if (!points.isValid(point) || points.isHeld(point)) {
+            this.canceled = true;
+            return;
+        }
+
         if (!this.hasReachedPoint) {
             this.moveTimer.tick(delta);
 
             if (this.liz.getMove().isAtTarget() || this.moveTimer.isDone()) {
-                this.hasReachedPoint = true;
-                this.liz.getMove().stop();
-                this.liz.getLookAt().setTargetPosition(this.curiosityPoint!.position, LookBehavior.TRACKING);
+                this.arrive(point);
             }
             return;
         }
 
-        this.curiosityTimer.tick(delta);
-        if (!this.hasReacted && this.curiosityTimer.getTime() > this.reactDelaySeconds) {
+        this.lookTimer.tick(delta);
+
+        if (!this.hasReacted && this.lookTimer.getTime() > this.reactDelaySeconds) {
             this.hasReacted = true;
-            this.react();
+            this.liz.getAttention().commentOn(point, true);
+        }
+
+        // Turn to the player like "you seeing this?"
+        if (!this.hasShared && point.sentiment >= this.shareSentiment && this.lookTimer.getProgress() > 0.55) {
+            this.hasShared = true;
+            const hmd = this.liz.getPlayer().GetHMDAvatar();
+            if (hmd !== null) {
+                this.liz.getLookAt().glanceAt(hmd.GetAbsOrigin(), 1.5, hmd);
+            }
         }
     }
 
-    private react() {
-        const point = this.curiosityPoint!;
-        let speechTag = LizSpeechTag.Hmm;
-        if (point.smelly) {
-            speechTag = LizSpeechTag.Smelly;
-        } else if (point.sentiment > 0.5) {
-            speechTag = LizSpeechTag.LookAtThis;
-            this.liz.getEmotion().setSmile(point.sentiment);
+    private arrive(point: LizInterestPoint) {
+        this.hasReachedPoint = true;
+
+        const move = this.liz.getMove();
+        const lookAt = this.liz.getLookAt();
+        const position = this.liz.getPoints().getPosition(point);
+        const lookSeconds = (3 + 4 * point.interest) * RandomFloat(0.85, 1.15);
+
+        move.stop();
+        move.faceTowards(position);
+        if (point.isProp) {
+            lookAt.setTargetEntity(point.entity, LookBehavior.TRACKING);
+        } else {
+            lookAt.setTargetPosition(position, LookBehavior.TRACKING);
         }
 
-        const clip = getSpeechClip(speechTag, point.sentiment, null);
-        if (clip !== null) {
-            this.liz.getSpeech().queueClip(clip);
-        }
+        this.liz.getEmotion().setMood(point.sentiment, lookSeconds + 1);
+        this.lookTimer.resetWithWaitSeconds(lookSeconds);
     }
 
     public isCompleted(): boolean {
-        return this.canceled || this.curiosityTimer.isDone();
+        return this.canceled || (this.hasReachedPoint && this.lookTimer.isDone());
+    }
+
+    public getComfortDistance(): number {
+        return 550;
     }
 }

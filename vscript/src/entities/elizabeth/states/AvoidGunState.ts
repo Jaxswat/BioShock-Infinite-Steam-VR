@@ -2,10 +2,12 @@ import { LizState, LizStateName } from "./LizState";
 import Elizabeth from "../Elizabeth";
 import Timer from "../../../utils/Timer";
 import { getSpeechClip, LizSpeechTag } from "../lizSpeech";
-import { LineTrace } from "../../../utils/Trace";
 
 export default class AvoidGunState extends LizState {
 	private stateSwitchTimer: Timer;
+
+	// Longest she'll keep walking out of the way before giving up
+	private readonly maxSeconds = 6;
 
 	public constructor(liz: Elizabeth) {
 		super(LizStateName.AvoidGun, liz);
@@ -18,13 +20,15 @@ export default class AvoidGunState extends LizState {
 
 		this.liz.facePlayer();
 
+		// Right away, not after whatever she was saying
 		const clip = getSpeechClip(LizSpeechTag.GunPoint, null, null);
-		this.liz.getSpeech().queueClip(clip!);
+		if (clip !== null) {
+			const speech = this.liz.getSpeech();
+			speech.clearQueue();
+			speech.playClip(clip);
+		}
 
-		this.liz.getMove().moveTo(this.getAvoidedPosition());
-	}
-
-	public exit(): void {
+		this.liz.getMove().moveTo(this.liz.getFloorNearPlayer(100, 70));
 	}
 
 	public update(delta: number): void {
@@ -32,33 +36,14 @@ export default class AvoidGunState extends LizState {
 	}
 
 	public isCompleted(): boolean {
-		return this.stateSwitchTimer.isDone();
+		return this.stateSwitchTimer.isDone() && (!this.liz.getMove().isMoving() || this.stateSwitchTimer.getTime() > this.maxSeconds);
 	}
 
-	private getAvoidedPosition(): Vector {
-		const player = this.liz.getPlayer();
-		const hmd = player.GetHMDAvatar()!;
-		const playerPos = player.GetAbsOrigin();
-		const playerForward = hmd.GetForwardVector();
-		const playerRight = hmd.GetRightVector();
+	public getComfortDistance(): number {
+		return Infinity;
+	}
 
-		const offsetDistance = 100;
-		const randomOffsetRange = 70;
-		const randomOffsetX = (Math.random() * 2 - 1) * randomOffsetRange;
-
-		let offset = Vector(0, 0, 0);
-		offset = addVector(offset, mulVector(playerForward, offsetDistance as Vector));
-		offset = addVector(offset, mulVector(playerRight, randomOffsetX as Vector));
-		offset.z = hmd.GetAbsOrigin().z - playerPos.z;
-
-		const teleportPosition = addVector(playerPos, offset);
-
-		const floorTrace = new LineTrace(teleportPosition, subVector(teleportPosition, Vector(0, 0, 1000)));
-		floorTrace.setIgnoreEntity(this.liz.getEntity());
-		if (floorTrace.run().hasHit()) {
-			return floorTrace.run().getHitPosition();
-		}
-
-		return teleportPosition;
+	public allowsReactions(): boolean {
+		return false;
 	}
 }

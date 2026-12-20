@@ -29,3 +29,9 @@ speech_tag = "gunPoint"
 speech_type = "speech"
 sentiment = "dislike"
 intensity = "cheerful"
+
+[careful]
+speech_tag = "gunPoint"
+speech_type = "speech"
+sentiment = "dislike"
+intensity = "assertive"

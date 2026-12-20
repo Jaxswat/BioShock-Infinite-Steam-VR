@@ -1,0 +1,13 @@
+# Acknowledge, "Hm?" when the player gets her attention
+
+[hm01]
+speech_tag = "acknowledge"
+speech_type = "nonSpeech"
+sentiment = "neutral"
+intensity = "neutral"
+
+[hm02]
+speech_tag = "acknowledge"
+speech_type = "nonSpeech"
+sentiment = "neutral"
+intensity = "neutral"

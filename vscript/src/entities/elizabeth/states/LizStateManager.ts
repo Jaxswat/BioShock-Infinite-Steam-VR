@@ -1,8 +1,8 @@
 import {LizState} from "./LizState";
-import { LizGunPointEvent, LizObjectCaughtEvent, LizPlayerReadyEvent } from "../../../events/BioshockEvents";
-import LizEventHandler from "../lizEvents";
+import { LizObjectCaughtEvent, LizPlayerReadyEvent } from "../../../events/BioshockEvents";
+import { LizDebug } from "../lizDebug";
 
-export class LizStateManager implements LizEventHandler {
+export class LizStateManager {
 	private managerName: string;
 	private states: { [key: string]: LizState };
 	private currentState: LizState | null;
@@ -44,11 +44,10 @@ export class LizStateManager implements LizEventHandler {
 	public setState(stateName: string) {
 		if (this.currentState !== null && this.currentState.getStateName() !== stateName) {
 			this.currentState.exit();
-			// print("[STATE MANAGER / " + this.managerName + "] EXITING STATE: " + this.currentState.getStateName());
 		}
 
 		this.currentState = this.getState(stateName);
-		print("[STATE MANAGER / " + this.managerName + "] ENTERING STATE: " + this.currentState.getStateName());
+		LizDebug.log("[" + this.managerName + "] entering state " + this.currentState.getStateName());
 		this.currentState.enter();
 	}
 
@@ -74,13 +73,5 @@ export class LizStateManager implements LizEventHandler {
 		}
 
 		this.currentState.onObjectCaught(event);
-	}
-
-	public onGunPoint(event: LizGunPointEvent) {
-		if (this.currentState === null) {
-			return;
-		}
-
-		this.currentState.onGunPoint(event);
 	}
 }

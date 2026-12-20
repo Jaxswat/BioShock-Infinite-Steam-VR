@@ -124,6 +124,21 @@ export enum LizEmotionalState {
 
 export default class EmotionComponent extends LizComponent {
     private smile: number;
+    private smileTarget: number;
+    private moodSmile: number;
+    private moodTimer: Timer;
+    private playerSmile: number;
+    private playerLookSeconds: number;
+    private wasLookingAtPlayer: boolean;
+
+    private readonly smileSpeed = 4;
+    // Looking at the player warms her smile, a bit different every time, and it relaxes if she keeps looking
+    private readonly playerSmileMin = 0.5;
+    private readonly playerSmileMax = 0.9;
+    private readonly slightSmileChance = 0.15;
+    private readonly playerSmileRelaxStart = 4;
+    private readonly playerSmileRelaxSeconds = 3;
+    private readonly playerSmileRelaxed = 0.5;
 
     private blinkingAnimation: BlinkingAnimation;
     private currentEmotionalState: LizEmotionalState;
@@ -132,6 +147,13 @@ export default class EmotionComponent extends LizComponent {
     public constructor(liz: Elizabeth) {
         super(liz);
         this.smile = 0;
+        this.smileTarget = 0;
+        this.moodSmile = 0;
+        this.moodTimer = new Timer(0);
+        this.moodTimer.tick(1);
+        this.playerSmile = 0;
+        this.playerLookSeconds = 0;
+        this.wasLookingAtPlayer = false;
         this.blinkingAnimation = new BlinkingAnimation();
         this.currentEmotionalState = LizEmotionalState.NEUTRAL;
         this.emotionTimer = new Timer(0);
@@ -161,15 +183,55 @@ export default class EmotionComponent extends LizComponent {
     }
     
     public updatePose(delta: number): void {
+        this.moodTimer.tick(delta);
+        const target = this.moodTimer.isDone() ? Math.max(this.smileTarget, this.getPlayerSmile(delta)) : this.moodSmile;
+        this.smile = Lerp(Math.min(this.smileSpeed * delta, 1), this.smile, target);
+
         const blink = this.blinkingAnimation.update(delta);
         this.liz.getEntity().SetPoseParameter("face_blink", blink);
         this.liz.getEntity().SetPoseParameter("face_smile", this.smile);
     }
 
+    private getPlayerSmile(delta: number): number {
+        const looking = this.liz.canReact() && this.liz.getLookAt().isLookingAtPlayerFace();
+        if (looking && !this.wasLookingAtPlayer) {
+            this.playerLookSeconds = 0;
+            this.playerSmile = RandomFloat(0, 1) < this.slightSmileChance
+                ? RandomFloat(0.15, 0.3)
+                : RandomFloat(this.playerSmileMin, this.playerSmileMax);
+        }
+        this.wasLookingAtPlayer = looking;
+
+        if (!looking) {
+            return 0;
+        }
+
+        this.playerLookSeconds += delta;
+        const relax = Math.max(0, Math.min(1, (this.playerLookSeconds - this.playerSmileRelaxStart) / this.playerSmileRelaxSeconds));
+        return this.playerSmile * Lerp(relax, 1, this.playerSmileRelaxed);
+    }
+
     /**
-     * Sets smile percentage 0 - 1
+     * Sets the resting smile percentage 0 - 1. She eases into it.
      */
     public setSmile(smile: number): void {
-        this.smile = smile;
+        this.smileTarget = smile;
+    }
+
+    /**
+     * Reacts to something for a while, then goes back to the resting smile.
+     * Sentiment 0 - 1, where anything at or below neutral is a straight face.
+     */
+    public setMood(sentiment: number, seconds: number): void {
+        this.moodSmile = Math.max(0, Math.min(1, (sentiment - 0.5) * 2)) * 0.8;
+        this.moodTimer.resetWithWaitSeconds(seconds);
+
+        if (sentiment <= 0.2) {
+            this.blinkingAnimation.triggerBlink(true);
+        }
+    }
+
+    public clearMood(): void {
+        this.moodTimer.tick(this.moodTimer.getWaitSeconds());
     }
 }

@@ -8,7 +8,8 @@ import {LineTrace} from "../../../utils/Trace";
  * Caches the result for a short time so that it doesn't have to be recalculated every tick.
  */
 export default class PlayerLookingComponent extends LizComponent {
-    private readonly playerFovDegrees: number = 120;
+    // Half of a 120 degree field of view
+    private readonly playerFovCos: number = Math.cos(60 * Math.PI / 180);
     private readonly playerMaxDistanceLineOfSight: number = 1500;
     private readonly lookingCalculationIntervalSeconds: number = 0.25;
 
@@ -47,27 +48,22 @@ export default class PlayerLookingComponent extends LizComponent {
      */
     private calculatePlayerLooking(): boolean {
         const player = this.liz.getPlayer();
-        const hmd = player.GetHMDAvatar()!;
-        const playerPos = hmd.GetAbsOrigin();
-        const playerForward = hmd.GetForwardVector();
-
-        const lizPos = this.liz.getHeadPosition();
-        const lizDirection = subVector(lizPos, playerPos);
-        const lizDistance = lizDirection.Length();
-
-        // LOS distance check
-        if (lizDistance > this.playerMaxDistanceLineOfSight) {
+        const hmd = player.GetHMDAvatar();
+        if (hmd === null) {
             return false;
         }
 
-        const lizDirectionNormalized = lizDirection.Normalized();
+        const playerPos = hmd.GetAbsOrigin();
+        const lizPos = this.liz.getHeadPosition();
 
-        const dotProduct = playerForward.Dot(lizDirectionNormalized);
-        const angleInRadians = Math.acos(dotProduct);
-        const angleInDegrees = (angleInRadians * 180) / Math.PI;
+        // LOS distance check
+        if (VectorDistance(lizPos, playerPos) > this.playerMaxDistanceLineOfSight) {
+            return false;
+        }
 
         // FOV check
-        if (angleInDegrees > this.playerFovDegrees / 2) {
+        const dot = this.liz.getPlayerViewDot(lizPos);
+        if (dot === null || dot < this.playerFovCos) {
             return false;
         }
 

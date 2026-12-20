@@ -1,0 +1,13 @@
+# Player bump
+
+[oh_heh_sorry_booker]
+speech_tag = "playerBump"
+speech_type = "speech"
+sentiment = "like"
+intensity = "cheerful"
+
+[oh_excuse_me]
+speech_tag = "playerBump"
+speech_type = "speech"
+sentiment = "neutral"
+intensity = "neutral"

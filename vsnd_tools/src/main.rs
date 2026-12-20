@@ -38,6 +38,8 @@ fn create_tag_to_folder_map() -> HashMap<&'static str, &'static str> {
     map.insert("chirp", "chirps");
     map.insert("body", "body");
     map.insert("gunPoint", "gun_point");
+    map.insert("playerBump", "player_bump");
+    map.insert("acknowledge", "acknowledge");
     map
 }
 

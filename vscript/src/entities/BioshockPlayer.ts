@@ -21,7 +21,7 @@ export default class BioshockPlayer extends BioshockEntity {
 		this.name = this.connectEvent.name;
 		this.userID = this.connectEvent.userid
 
-		this.lizReadyTimer = new Timer(0.75);
+		this.lizReadyTimer = new Timer(0.6);
 		this.lizReadyClicks = 0;
 	}
 
@@ -73,26 +73,60 @@ export default class BioshockPlayer extends BioshockEntity {
 
 	private lastPress = false;
 
+	// Double clicks only count with a hand raised a little or pointed above the horizon,
+	// so grabbing things off a table doesn't set Liz off
+	private readonly requireRaisedHand = true;
+	private readonly raisedHandBelowEyes = 24;
+	private readonly pointingUpMinZ = 0.1;
+
 	/**
 	 * Called every update. Entity will always be set before this is called.
 	 */
+	/**
+	 * Either hand counts, since hand IDs don't reliably match the button IDs across controllers
+	 */
+	private isHandRaised(): boolean {
+		const hmd = this.getEntity().GetHMDAvatar();
+		if (!this.requireRaisedHand || hmd === null) {
+			return true;
+		}
+
+		const eyesZ = hmd.GetAbsOrigin().z;
+		for (let i = 0; i < 2; i++) {
+			const hand = hmd.GetVRHand(i);
+			if (hand === null) {
+				continue;
+			}
+
+			if (hand.GetAbsOrigin().z > eyesZ - this.raisedHandBelowEyes || hand.GetForwardVector().z > this.pointingUpMinZ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
 	public update(delta: number): void {
 		const entity = this.getEntity();
 		const currentPress = entity.IsVRControllerButtonPressed(IN_USE_HAND0) || entity.IsVRControllerButtonPressed(IN_USE_HAND1);
-		if (currentPress !== this.lastPress && currentPress) {
+		if (currentPress !== this.lastPress && currentPress && this.isHandRaised()) {
+			// The double click window starts on the first click
+			if (this.lizReadyClicks === 0) {
+				this.lizReadyTimer.reset();
+			}
 			this.lizReadyClicks++;
 			if (this.lizReadyClicks == 2) {
 				BioshockEventManager.emit<LizPlayerReadyEvent>(BioshockEvent.LizPlayerReady, { userID: this.getUserID() });
-				this.lizReadyTimer.reset();
 				this.lizReadyClicks = 0;
 			}
 		}
 		this.lastPress = currentPress;
 
-		this.lizReadyTimer.tick(delta);
-		if (this.lizReadyTimer.isDone()) {
-			this.lizReadyTimer.reset();
-			this.lizReadyClicks = 0;
+		if (this.lizReadyClicks > 0) {
+			this.lizReadyTimer.tick(delta);
+			if (this.lizReadyTimer.isDone()) {
+				this.lizReadyClicks = 0;
+			}
 		}
 	}
 }

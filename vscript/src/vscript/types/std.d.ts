@@ -10,6 +10,11 @@ interface table {
 declare function print(this: void, ...messages: any[]): void;
 
 /**
+ * Converts any value to a string, the same way print does.
+ */
+declare function tostring(this: void, value: any): string;
+
+/**
  * Requires a module and returns its exports.
  *
  * @param module - The name or path of the module to require.

@@ -79,7 +79,7 @@ export class PoseParamAnimationComponent extends LizComponent {
         return this.loop;
     }
     public setLoop(loop: boolean): void {
-        this.loop;
+        this.loop = loop;
     }
 
     public getAnimation(): PoseParamAnimation {

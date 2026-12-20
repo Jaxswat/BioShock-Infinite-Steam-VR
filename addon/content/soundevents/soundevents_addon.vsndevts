@@ -10,12 +10,17 @@
 		volume = 0.6
 		vsnd_files = "sounds/effects/coin_toss.vsnd"
 	}
-
 	coin_catch =
 	{
 		type = "destinations.simple_2d"
 		volume = 0.6
 		vsnd_files = "sounds/effects/coin_catch.vsnd"
+	}
+	coin_collect =
+	{
+		type = "destinations.simple_2d"
+		volume = 1.0
+		vsnd_files = "sounds/effects/coin_collect.vsnd"
 	}
 
 
@@ -232,6 +237,28 @@
 	// Elizabeth - CODE GENERATED CLIPS DATA. DO NOT EDIT.
 	//////////////////////////////////////////////////////////
 
+	liz_clip_acknowledge_hm01 =
+	{
+		type = "destinations.simple_vr"
+		volume = 1
+		pitch = 1
+		delay = 0
+		use_hrtf = 1
+		volume_falloff_min = 100
+		volume_falloff_max = 1000
+		vsnd_files = "sounds/elizabeth/acknowledge/hm01.vsnd"
+	}
+	liz_clip_acknowledge_hm02 =
+	{
+		type = "destinations.simple_vr"
+		volume = 1
+		pitch = 1
+		delay = 0
+		use_hrtf = 1
+		volume_falloff_min = 100
+		volume_falloff_max = 1000
+		vsnd_files = "sounds/elizabeth/acknowledge/hm02.vsnd"
+	}
 	liz_clip_body_cough01 =
 	{
 		type = "destinations.simple_vr"
@@ -1167,6 +1194,17 @@
 		volume_falloff_max = 1000
 		vsnd_files = "sounds/elizabeth/gun_point/booker_careful.vsnd"
 	}
+	liz_clip_gun_point_careful =
+	{
+		type = "destinations.simple_vr"
+		volume = 1
+		pitch = 1
+		delay = 0
+		use_hrtf = 1
+		volume_falloff_min = 100
+		volume_falloff_max = 1000
+		vsnd_files = "sounds/elizabeth/gun_point/careful.vsnd"
+	}
 	liz_clip_gun_point_hey_dont_point_that_at_me =
 	{
 		type = "destinations.simple_vr"
@@ -1925,6 +1963,28 @@
 		volume_falloff_min = 100
 		volume_falloff_max = 1000
 		vsnd_files = "sounds/elizabeth/look_at_this/whats_that.vsnd"
+	}
+	liz_clip_player_bump_oh_excuse_me =
+	{
+		type = "destinations.simple_vr"
+		volume = 1
+		pitch = 1
+		delay = 0
+		use_hrtf = 1
+		volume_falloff_min = 100
+		volume_falloff_max = 1000
+		vsnd_files = "sounds/elizabeth/player_bump/oh_excuse_me.vsnd"
+	}
+	liz_clip_player_bump_oh_heh_sorry_booker =
+	{
+		type = "destinations.simple_vr"
+		volume = 1
+		pitch = 1
+		delay = 0
+		use_hrtf = 1
+		volume_falloff_min = 100
+		volume_falloff_max = 1000
+		vsnd_files = "sounds/elizabeth/player_bump/oh_heh_sorry_booker.vsnd"
 	}
 	liz_clip_smelly_oh_whats_that_smell =
 	{
